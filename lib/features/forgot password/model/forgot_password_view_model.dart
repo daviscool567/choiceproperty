@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-class ForgotPasswordViewModel with ChangeNotifier {
+class ForgotPasswordViewModel extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   String? _successMessage;
@@ -15,102 +15,155 @@ class ForgotPasswordViewModel with ChangeNotifier {
   static const String baseUrl =
       'https://1stchoice-api-production.up.railway.app';
 
+  void _setLoading(bool loading) {
+    _isLoading = loading;
+    notifyListeners();
+  }
+
+  void _setError(String? error) {
+    _errorMessage = error;
+    notifyListeners();
+  }
+
+  void _setSuccess(String? success) {
+    _successMessage = success;
+    notifyListeners();
+  }
+
   void clearMessages() {
     _errorMessage = null;
     _successMessage = null;
     notifyListeners();
   }
 
-  // Simple email verification - just validate and proceed to reset
-  Future<bool> verifyEmailAndProceed({required String email}) async {
-    _isLoading = true;
-    _errorMessage = null;
-    _successMessage = null;
-    notifyListeners();
+  /// Step 1: Send OTP to email
+  Future<bool> sendOTP({required String email}) async {
+    _setLoading(true);
+    _setError(null);
+    _setSuccess(null);
 
     try {
-      print('📧 Verifying email: $email');
+      final url = Uri.parse('$baseUrl/auth/forgot-password');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'email': email.trim().toLowerCase()}),
+      );
 
-      // Simple validation - you can add API call here if needed
-      if (!_isValidEmail(email)) {
-        _errorMessage = 'Please enter a valid email address';
+      final data = json.decode(response.body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _setSuccess(data['message'] ?? 'OTP sent to your email!');
+        return true;
+      } else {
+        _setError(
+          data['message'] is List
+              ? (data['message'] as List).join(", ")
+              : data['message'] ?? 'Failed to send OTP',
+        );
         return false;
       }
-
-      // Simulate API call or just proceed
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      _successMessage = 'Email verified successfully';
-      print('✅ Email verification successful - proceeding to reset');
-      return true;
     } catch (e) {
-      print('❌ Email verification error: $e');
-      _errorMessage = 'Email verification failed';
+      _setError('Network error. Please check your connection.');
+      if (kDebugMode) print('Send OTP error: $e');
       return false;
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      _setLoading(false);
     }
   }
 
-  // Reset password directly (no OTP needed)
-  Future<bool> resetPasswordDirectly({
+  /// Step 2: Verify OTP
+  Future<bool> verifyOTP({required String email, required String otp}) async {
+    _setLoading(true);
+    _setError(null);
+    _setSuccess(null);
+
+    try {
+      final url = Uri.parse('$baseUrl/auth/verify-forgot-password-otp');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'email': email.trim().toLowerCase(),
+          'otp': otp.trim(),
+        }),
+      );
+
+      final data = json.decode(response.body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _setSuccess(data['message'] ?? 'OTP verified successfully!');
+        return true;
+      } else {
+        _setError(
+          data['message'] is List
+              ? (data['message'] as List).join(", ")
+              : data['message'] ?? 'Invalid or expired OTP',
+        );
+        return false;
+      }
+    } catch (e) {
+      _setError('Network error. Please try again.');
+      if (kDebugMode) print('Verify OTP error: $e');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Step 3: Reset password (no OTP or token required)
+  Future<bool> resetPassword({
     required String email,
     required String newPassword,
   }) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+    _setLoading(true);
+    _setError(null);
+    _setSuccess(null);
 
     try {
-      print('🔄 Resetting password directly...');
-      print('📧 Email: $email');
-      print('🔐 New Password Length: ${newPassword.length}');
+      final url = Uri.parse('$baseUrl/auth/reset-password');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'email': email.trim().toLowerCase(),
+          'newPassword': newPassword.trim(),
+        }),
+      );
 
-      // Call your backend API for direct password reset
-      final requestBody = {
-        'email': email.trim().toLowerCase(),
-        'newPassword': newPassword,
-      };
+      final data = json.decode(response.body);
 
-      print('📦 Request body: $requestBody');
-
-      final response = await http
-          .post(
-            Uri.parse('$baseUrl/auth/reset-password-direct'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: json.encode(requestBody),
-          )
-          .timeout(const Duration(seconds: 30));
-
-      print('📥 Response status: ${response.statusCode}');
-      print('📥 Response body: ${response.body}');
-
-      if (response.statusCode == 200) {
-        final responseData = json.decode(response.body);
-        _successMessage =
-            responseData['message'] ?? 'Password reset successfully!';
-        print('✅ Password reset successfully');
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _setSuccess(
+          data['message'] is String
+              ? data['message']
+              : (data['message'] as List).join(", "),
+        );
         return true;
       } else {
-        final responseData = json.decode(response.body);
-        _errorMessage = responseData['message'] ?? 'Failed to reset password';
+        _setError(
+          data['message'] is String
+              ? data['message']
+              : (data['message'] as List).join(", "),
+        );
         return false;
       }
     } catch (e) {
-      print('❌ Reset password error: $e');
-      _errorMessage = 'Network error. Please try again.';
+      _setError('Network error. Please try again.');
+      if (kDebugMode) print('Reset password error: $e');
       return false;
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      _setLoading(false);
     }
   }
 
-  bool _isValidEmail(String email) {
+  // Email validation
+  bool validateEmail(String email) {
     return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email.trim());
+  }
+
+  // Password validation
+  bool validatePassword(String password) {
+    return password.length >= 6;
   }
 }

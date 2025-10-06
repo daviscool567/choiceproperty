@@ -1,83 +1,116 @@
-import 'package:choiceproperty/Themes/app_color.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 
-import '../../resetpassword/screen/reset_password_screen.dart';
+import '../../../Themes/app_color.dart';
 import '../model/forgot_password_view_model.dart';
 
-class ForgotPasswordScreen extends StatefulWidget {
-  const ForgotPasswordScreen({super.key});
+class ForgotResetPasswordScreen extends StatefulWidget {
+  const ForgotResetPasswordScreen({super.key});
 
   @override
-  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  State<ForgotResetPasswordScreen> createState() =>
+      _ForgotResetPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
-    with TickerProviderStateMixin {
+class _ForgotResetPasswordScreenState extends State<ForgotResetPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final _otpController = TextEditingController();
+  final _newPasswordController = TextEditingController();
 
-  late AnimationController _headerController;
-  late AnimationController _formController;
-
-  @override
-  void initState() {
-    super.initState();
-    _headerController = AnimationController(
-      duration: const Duration(milliseconds: 1000),
-      vsync: this,
-    );
-    _formController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
-      vsync: this,
-    );
-
-    _headerController.forward();
-    Future.delayed(const Duration(milliseconds: 200), () {
-      _formController.forward();
-    });
-  }
+  bool _otpSent = false;
+  bool _otpVerified = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
-    _headerController.dispose();
-    _formController.dispose();
     _emailController.dispose();
+    _otpController.dispose();
+    _newPasswordController.dispose();
     super.dispose();
   }
 
-  Future<void> _verifyEmailAndProceed(ForgotPasswordViewModel vm) async {
-    if (!_formKey.currentState!.validate()) {
-      HapticFeedback.lightImpact();
+  Future<void> _sendOTP(ForgotPasswordViewModel vm) async {
+    if (_emailController.text.isEmpty ||
+        !vm.validateEmail(_emailController.text)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid email'),
+          backgroundColor: Colors.red,
+        ),
+      );
       return;
     }
 
-    vm.clearMessages();
-    HapticFeedback.mediumImpact();
-
-    final email = _emailController.text.trim();
-    print('🔄 Verifying email: $email');
-
-    final success = await vm.verifyEmailAndProceed(email: email);
-
+    final success = await vm.sendOTP(email: _emailController.text.trim());
     if (success && mounted) {
-      // Navigate directly to reset password screen
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ResetPasswordScreen(email: email),
+      setState(() => _otpSent = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(vm.successMessage ?? 'OTP sent!'),
+          backgroundColor: AppColors.primary,
         ),
       );
     } else if (vm.errorMessage != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(vm.errorMessage!),
+        SnackBar(content: Text(vm.errorMessage!), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<void> _verifyOTP(ForgotPasswordViewModel vm) async {
+    if (_otpController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter OTP'),
           backgroundColor: Colors.red,
-          duration: const Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
         ),
+      );
+      return;
+    }
+
+    final success = await vm.verifyOTP(
+      email: _emailController.text.trim(),
+      otp: _otpController.text.trim(),
+    );
+
+    if (success && mounted) {
+      setState(() => _otpVerified = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(vm.successMessage ?? 'OTP verified!'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+    } else if (vm.errorMessage != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(vm.errorMessage!), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<void> _resetPassword(ForgotPasswordViewModel vm) async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final success = await vm.resetPassword(
+      email: _emailController.text.trim(),
+      newPassword: _newPasswordController.text.trim(),
+    );
+
+    if (success && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(vm.successMessage ?? 'Password reset successfully!'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      // Navigate back to login
+      Future.delayed(const Duration(seconds: 2), () {
+        Navigator.pop(context);
+      });
+    } else if (vm.errorMessage != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(vm.errorMessage!), backgroundColor: Colors.red),
       );
     }
   }
@@ -90,279 +123,132 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         backgroundColor: Colors.grey.shade50,
         body: SafeArea(
           child: SingleChildScrollView(
-            child: Container(
-              height:
-                  MediaQuery.of(context).size.height -
-                  MediaQuery.of(context).padding.top,
-              child: Column(
-                children: [
-                  // Header with back button
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.05),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: IconButton(
-                                icon: const Icon(Icons.arrow_back_ios_new),
-                                onPressed: () {
-                                  HapticFeedback.lightImpact();
-                                  Navigator.pop(context);
-                                },
-                              ),
-                            )
-                            .animate(controller: _headerController)
-                            .fadeIn(duration: 600.ms)
-                            .slideX(begin: -0.3),
-                      ],
+            padding: const EdgeInsets.all(24),
+            child: Consumer<ForgotPasswordViewModel>(
+              builder: (context, vm, _) => Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 50),
+                    Icon(
+                      Icons.lock_reset_rounded,
+                      size: 80,
+                      color: AppColors.primary,
                     ),
-                  ),
-
-                  Expanded(child: _buildEmailView()),
-                ],
+                    const SizedBox(height: 30),
+                    Text(
+                      !_otpSent
+                          ? 'Forgot Password'
+                          : !_otpVerified
+                          ? 'Verify OTP'
+                          : 'Reset Password',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty)
+                          return 'Email is required';
+                        return null;
+                      },
+                      enabled: !_otpSent,
+                    ),
+                    const SizedBox(height: 16),
+                    if (_otpSent && !_otpVerified)
+                      TextFormField(
+                        controller: _otpController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'OTP',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty)
+                            return 'OTP is required';
+                          return null;
+                        },
+                      ),
+                    if (_otpVerified)
+                      TextFormField(
+                        controller: _newPasswordController,
+                        obscureText: _obscurePassword,
+                        decoration: InputDecoration(
+                          labelText: 'New Password',
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                            ),
+                            onPressed: () {
+                              setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              );
+                            },
+                          ),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty)
+                            return 'Password is required';
+                          if (value.length < 6)
+                            return 'Password must be at least 6 characters';
+                          return null;
+                        },
+                      ),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: vm.isLoading
+                          ? null
+                          : !_otpSent
+                          ? () => _sendOTP(vm)
+                          : !_otpVerified
+                          ? () => _verifyOTP(vm)
+                          : () => _resetPassword(vm),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor:
+                            AppColors.primary, // Your app green color
+                        foregroundColor: Colors.white, // White text color
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      child: vm.isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : Text(
+                              !_otpSent
+                                  ? 'Send OTP'
+                                  : !_otpVerified
+                                  ? 'Verify OTP'
+                                  : 'Reset Password',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white, // White text color
+                              ),
+                            ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_otpSent && !_otpVerified)
+                      TextButton(
+                        onPressed: () => setState(() => _otpSent = false),
+                        child: const Text('Change Email'),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildEmailView() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Icon
-          Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.primary,
-                      AppColors.primary.withOpacity(0.7),
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withOpacity(0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.lock_reset_rounded,
-                  size: 50,
-                  color: Colors.white,
-                ),
-              )
-              .animate(controller: _headerController)
-              .fadeIn(duration: 800.ms)
-              .scale(delay: 200.ms),
-
-          const SizedBox(height: 32),
-
-          // Title
-          Text(
-                'Reset Your Password',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              )
-              .animate(controller: _headerController)
-              .fadeIn(duration: 800.ms, delay: 400.ms)
-              .slideY(begin: 0.3),
-
-          const SizedBox(height: 12),
-
-          Text(
-                'Enter your email address to reset your password',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey.shade600,
-                  height: 1.5,
-                ),
-              )
-              .animate(controller: _headerController)
-              .fadeIn(duration: 800.ms, delay: 600.ms)
-              .slideY(begin: 0.3),
-
-          const SizedBox(height: 48),
-
-          // Form
-          Consumer<ForgotPasswordViewModel>(
-            builder: (context, vm, child) {
-              return Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-                    // Email Field
-                    Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: TextFormField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            style: const TextStyle(fontSize: 16),
-                            decoration: InputDecoration(
-                              labelText: 'Email Address',
-                              hintText: 'Enter your email',
-                              prefixIcon: Icon(
-                                Icons.email_outlined,
-                                color: AppColors.primary,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide.none,
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.grey.shade200,
-                                  width: 1,
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: AppColors.primary,
-                                  width: 2,
-                                ),
-                              ),
-                              errorBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: const BorderSide(
-                                  color: Colors.red,
-                                  width: 1,
-                                ),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter your email';
-                              }
-                              if (!RegExp(
-                                r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                              ).hasMatch(value)) {
-                                return 'Please enter a valid email';
-                              }
-                              return null;
-                            },
-                          ),
-                        )
-                        .animate(controller: _formController)
-                        .fadeIn(duration: 600.ms)
-                        .slideX(begin: -0.3),
-
-                    const SizedBox(height: 24),
-
-                    // Continue to Reset Button
-                    SizedBox(
-                          width: double.infinity,
-                          height: 56,
-                          child: ElevatedButton(
-                            onPressed: vm.isLoading
-                                ? null
-                                : () => _verifyEmailAndProceed(vm),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              shadowColor: AppColors.primary.withOpacity(0.3),
-                            ),
-                            child: vm.isLoading
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Text(
-                                    'Continue to Reset Password',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                          ),
-                        )
-                        .animate(controller: _formController)
-                        .fadeIn(duration: 600.ms, delay: 200.ms)
-                        .slideY(begin: 0.3),
-
-                    const SizedBox(height: 24),
-
-                    // Back to Login
-                    TextButton(
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            Navigator.pop(context);
-                          },
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.arrow_back,
-                                size: 18,
-                                color: Colors.grey.shade600,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Back to Login',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.grey.shade600,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                        .animate(controller: _formController)
-                        .fadeIn(duration: 600.ms, delay: 400.ms),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
       ),
     );
   }

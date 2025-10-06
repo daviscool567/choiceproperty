@@ -44,8 +44,9 @@ class _AnimatedPropertyDetailScreenState
     print('🏠 Property Detail Screen Initialized');
     if (widget.propertyModel != null) {
       print('📊 Property Type: ${widget.propertyModel!.type}');
+      print('📊 Category Name: ${widget.propertyModel!.categoryName}');
       print('📊 Price: ${widget.propertyModel!.price}');
-      print('📊 Category ID: ${widget.propertyModel!.apartmentCategoryId}');
+      print('📊 Price Type: ${widget.propertyModel!.priceType}');
       print('📊 Images: ${widget.propertyModel!.images.length}');
       print('📊 Amenities: ${widget.propertyModel!.amenities.length}');
     }
@@ -117,27 +118,12 @@ class _AnimatedPropertyDetailScreenState
     return widget.property.price;
   }
 
-  // FIXED: Use the EXACT same logic as home screen for category detection
-  bool get isForSale {
-    if (widget.propertyModel != null) {
-      // Use the 'type' field which contains the category name from API
-      // This matches exactly what's used in home screen
-      return widget.propertyModel!.type.toLowerCase().contains('sale');
-    }
-    // Fallback to price type check if type is not available
-    final priceType = widget.property.price.toLowerCase();
-    return priceType.contains('annual') ||
-        priceType.contains('sale') ||
-        priceType.contains('yearly');
-  }
-
-  // Get property type label - EXACT same as home screen
+  // Use backend's categoryName directly - EXACT same as home screen
   String get propertyTypeLabel {
     if (widget.propertyModel != null) {
-      // Use the actual type from PropertyModel (comes from apartmentCategory.name)
-      return widget.propertyModel!.type;
+      return widget.propertyModel!.categoryName; // Direct from backend
     }
-    return isForSale ? 'For Sale' : 'For Rent';
+    return widget.property.type;
   }
 
   // Get title from PropertyModel
@@ -166,14 +152,14 @@ class _AnimatedPropertyDetailScreenState
   }
 
   // Get amenities from PropertyModel or Property
-  List<Object> get propertyAmenities {
+  List<String> get propertyAmenities {
     if (widget.propertyModel != null &&
         widget.propertyModel!.amenities.isNotEmpty) {
       return widget.propertyModel!.amenities;
     }
     // Fallback to features from the Property object if available
     if (widget.property.features.isNotEmpty) {
-      return widget.property.features;
+      return widget.property.features.map((f) => f.toString()).toList();
     }
     // Default amenities
     return [
@@ -205,7 +191,7 @@ class _AnimatedPropertyDetailScreenState
     };
   }
 
-  // Get property type for the badge
+  // Get property type for the badge - use type field
   String get propertyTypeForBadge {
     if (widget.propertyModel != null) {
       return widget.propertyModel!.type;
@@ -291,12 +277,6 @@ class _AnimatedPropertyDetailScreenState
                     decoration: BoxDecoration(
                       color: Colors.black.withOpacity(0.3),
                       borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.share, color: Colors.white),
-                      onPressed: () {
-                        _shareProperty();
-                      },
                     ),
                   )
                   .animate()
@@ -428,7 +408,7 @@ class _AnimatedPropertyDetailScreenState
                         ),
                       ),
                     ),
-                  // For Rent / For Sale Badge - EXACT same logic as home screen
+                  // Category Badge - Uses backend categoryName directly
                   Positioned(
                     top: 60,
                     left: 20,
@@ -442,7 +422,7 @@ class _AnimatedPropertyDetailScreenState
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        propertyTypeLabel,
+                        propertyTypeLabel, // Direct from backend
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
@@ -543,10 +523,8 @@ class _AnimatedPropertyDetailScreenState
   }
 
   void _shareProperty() {
-    // Simple share functionality
     final shareText =
         'Check out this property: $propertyTitle - $formattedPrice at $propertyLocation';
-    // You can integrate with share_plus package for actual sharing
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Share: $shareText'),
@@ -775,13 +753,13 @@ class _AnimatedPropertyDetailScreenState
                         size: 16,
                       ),
                       const SizedBox(width: 6),
-                      // Text(
-                      //   amenity,
-                      //   style: TextStyle(
-                      //     color: AppColors.primary,
-                      //     fontWeight: FontWeight.w500,
-                      //   ),
-                      // ),
+                      Text(
+                        amenity,
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ],
                   ),
                 )

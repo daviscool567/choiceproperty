@@ -1,4 +1,5 @@
 import 'package:choiceproperty/features/Auth/view/signup_view.dart';
+import 'package:choiceproperty/shares/boottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -50,11 +51,15 @@ class _LoginScreenState extends State<Loginview> {
     if (success) {
       _showSnackBar('Login successful!');
 
-      // Force reload the auth state in the parent BottomNavScreen
+      // Reload auth state if needed
       await loginViewModel.loadSavedAuth();
 
-      // Just pop back to BottomNavScreen
-      Navigator.of(context).pop(true);
+      // Navigate to HomeScreen and remove all previous routes
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const BottomNavScreen()),
+        (route) => false,
+      );
     } else if (loginViewModel.errorMessage != null) {
       _showSnackBar(loginViewModel.errorMessage!, isError: true);
     }
@@ -63,7 +68,9 @@ class _LoginScreenState extends State<Loginview> {
   void _navigateToForgotPassword() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => ForgotPasswordScreen()),
+      MaterialPageRoute(
+        builder: (context) => const ForgotResetPasswordScreen(),
+      ),
     );
   }
 
@@ -77,15 +84,8 @@ class _LoginScreenState extends State<Loginview> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Logo
-              Column(
-                children: [
-                  Image.asset("assets/images/Logo 2.png", height: 120),
-                ],
-              ),
+              Image.asset("assets/images/Logo 2.png", height: 120),
               const SizedBox(height: 15),
-
-              // Title
               const Text(
                 "Login to First Choice Properties",
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
@@ -97,7 +97,7 @@ class _LoginScreenState extends State<Loginview> {
               ),
               const SizedBox(height: 30),
 
-              // Email
+              // Email Field
               CustomTextField(
                 hintText: "Email Address",
                 prefixIcon: Icons.email_outlined,
@@ -105,7 +105,7 @@ class _LoginScreenState extends State<Loginview> {
               ),
               const SizedBox(height: 20),
 
-              // Password
+              // Password Field
               CustomTextField(
                 hintText: "Password",
                 prefixIcon: Icons.lock_outline,
@@ -119,15 +119,13 @@ class _LoginScreenState extends State<Loginview> {
                     color: Colors.grey,
                   ),
                   onPressed: () {
-                    setState(() {
-                      _isPasswordVisible = !_isPasswordVisible;
-                    });
+                    setState(() => _isPasswordVisible = !_isPasswordVisible);
                   },
                 ),
               ),
               const SizedBox(height: 10),
 
-              // Forget Password - UPDATED
+              // Forgot Password
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
@@ -143,7 +141,7 @@ class _LoginScreenState extends State<Loginview> {
               ),
               const SizedBox(height: 20),
 
-              // Login Button with Loading State
+              // Login Button
               Consumer<LoginViewModel>(
                 builder: (context, loginViewModel, child) {
                   return CustomButton(
@@ -154,7 +152,7 @@ class _LoginScreenState extends State<Loginview> {
               ),
               const SizedBox(height: 20),
 
-              // Error Message Display
+              // Error Message
               Consumer<LoginViewModel>(
                 builder: (context, loginViewModel, child) {
                   if (loginViewModel.errorMessage != null) {

@@ -9,7 +9,73 @@ class PropertyService {
   static const String baseUrl =
       'https://1stchoice-api-production.up.railway.app';
 
-  // Fetch categories from the endpoint you provided
+  // NEW: Get properties with full response structure (for PropertyProvider)
+  Future<Map<String, dynamic>> getProperties({
+    int page = 1,
+    int limit = 10,
+    String? categoryId,
+  }) async {
+    try {
+      String url = '$baseUrl/apartments?page=$page&limit=$limit';
+      if (categoryId != null && categoryId != 'All') {
+        url += '&category=$categoryId';
+      }
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {'Content-Type': 'application/json'},
+      );
+
+      print('📡 GET $url - Status: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> decoded = json.decode(response.body);
+        print('✅ Response: ${decoded.keys}');
+        return decoded; // Return full response structure
+      } else {
+        return {
+          'success': false,
+          'message': 'Failed to load properties: ${response.statusCode}',
+        };
+      }
+    } catch (e) {
+      print('❌ Error in getProperties: $e');
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  // NEW: Get categories with full response structure (for PropertyProvider)
+  Future<Map<String, dynamic>> getCategories() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/apartment-categories'),
+        headers: {'Content-Type': 'application/json'},
+      );
+
+      print('📡 Fetching categories - Status: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> decoded = json.decode(response.body);
+
+        // Handle nested structure: { success: true, data: { categories: [...] } }
+        if (decoded['data'] != null && decoded['data']['categories'] != null) {
+          return {'success': true, 'data': decoded['data']['categories']};
+        }
+
+        return decoded;
+      } else {
+        return {
+          'success': false,
+          'message': 'Failed to load categories: ${response.statusCode}',
+        };
+      }
+    } catch (e) {
+      print('❌ Error fetching categories: $e');
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
+  // EXISTING: Fetch categories (keep for backward compatibility)
   Future<List<CategoryModel>> fetchCategories() async {
     try {
       final response = await http.get(
@@ -37,6 +103,7 @@ class PropertyService {
     }
   }
 
+  // EXISTING: Fetch properties (keep for backward compatibility)
   Future<List<PropertyModel>> fetchProperties({
     int page = 1,
     int limit = 10,

@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 
-import '../Auth/service/auth_service.dart';
-import '../Favorite/provider/favorte_prover.dart';
-import 'models/property_model.dart';
+import '../../Auth/service/auth_service.dart';
+import '../../Favorite/provider/favorte_prover.dart';
+import '../models/property_model.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,10 +23,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
-  int _selectedIndex = 0;
   int _currentSliderIndex = 0;
   late AnimationController _controller;
-  late Animation<double> _animation;
   final CarouselSliderController _carouselController =
       CarouselSliderController();
   final TextEditingController _searchController = TextEditingController();
@@ -35,7 +33,6 @@ class _HomeScreenState extends State<HomeScreen>
   Timer? _debounceTimer;
   bool _isSearching = false;
 
-  String _selectedCategory = 'All';
   String? _selectedPriceRange;
   String? _selectedLocation;
 
@@ -59,7 +56,6 @@ class _HomeScreenState extends State<HomeScreen>
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
-    _animation = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final propertyProvider = Provider.of<PropertyProvider>(
@@ -68,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen>
       );
       print('🚀 Initializing property data...');
       propertyProvider.fetchProperties();
-      propertyProvider.fetchCategories(); // Fetch categories on init
+      propertyProvider.fetchCategories();
     });
 
     _searchController.addListener(_onSearchChanged);
@@ -208,7 +204,6 @@ class _HomeScreenState extends State<HomeScreen>
       listen: false,
     );
     propertyProvider.applyFilters(
-      category: _selectedCategory,
       priceRange: _selectedPriceRange,
       location: _selectedLocation,
     );
@@ -218,7 +213,6 @@ class _HomeScreenState extends State<HomeScreen>
 
   void _clearFilters() {
     setState(() {
-      _selectedCategory = 'All';
       _selectedPriceRange = null;
       _selectedLocation = null;
     });
@@ -228,16 +222,6 @@ class _HomeScreenState extends State<HomeScreen>
     );
     propertyProvider.clearFilters();
     Navigator.pop(context);
-  }
-
-  // Get dynamic categories list
-  List<String> _getCategories(PropertyProvider propertyProvider) {
-    final categories = ['All']; // Always include 'All'
-    // Add categories from API
-    for (var category in propertyProvider.categories) {
-      categories.add(category.name);
-    }
-    return categories;
   }
 
   @override
@@ -256,15 +240,10 @@ class _HomeScreenState extends State<HomeScreen>
                     "assets/images/Logo 2.png",
                     height: 60,
                   ).animate().fadeIn(duration: 600.ms).slideX(begin: -0.3),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                  ).animate().fadeIn(duration: 600.ms).slideX(begin: 0.3),
                 ],
               ),
             ),
+
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
@@ -279,6 +258,30 @@ class _HomeScreenState extends State<HomeScreen>
                   padding: EdgeInsets.zero,
                   children: [
                     _buildHeroSection(),
+                    const SizedBox(height: 12),
+
+                    // TAB BAR - Now after hero section
+                    Consumer<PropertyProvider>(
+                      builder: (context, propertyProvider, child) {
+                        return Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              _buildTabButton('All', propertyProvider),
+                              _buildTabButton('For Rent', propertyProvider),
+                              _buildTabButton('For Sale', propertyProvider),
+                            ],
+                          ),
+                        ).animate().fadeIn(duration: 600.ms).slideY(begin: 0.2);
+                      },
+                    ),
+
+                    const SizedBox(height: 16),
+
                     Consumer<PropertyProvider>(
                       builder: (context, propertyProvider, child) {
                         return Padding(
@@ -300,20 +303,6 @@ class _HomeScreenState extends State<HomeScreen>
                                       .animate()
                                       .fadeIn(duration: 600.ms)
                                       .slideX(begin: -0.3),
-                                  if (_searchController.text.isEmpty)
-                                    TextButton(
-                                          onPressed: () {},
-                                          child: Text(
-                                            "View All",
-                                            style: TextStyle(
-                                              color: AppColors.primary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        )
-                                        .animate()
-                                        .fadeIn(duration: 600.ms)
-                                        .slideX(begin: 0.3),
                                 ],
                               ),
                               const SizedBox(height: 16),
@@ -328,6 +317,31 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTabButton(String label, PropertyProvider provider) {
+    final isSelected = provider.selectedTab == label;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => provider.setSelectedTab(label),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: isSelected ? Colors.white : Colors.grey.shade700,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              fontSize: 14,
+            ),
+          ),
         ),
       ),
     );
@@ -559,120 +573,81 @@ class _HomeScreenState extends State<HomeScreen>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => Consumer<PropertyProvider>(
-        builder: (context, propertyProvider, child) {
-          final categories = _getCategories(propertyProvider);
-
-          return StatefulBuilder(
-            builder: (context, setModalState) => Container(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Filter Properties',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: _clearFilters,
-                        child: const Text('Clear All'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
                   const Text(
-                    'Property Type',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    'Filter Properties',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 12),
-                  propertyProvider.isLoadingCategories
-                      ? const Center(child: CircularProgressIndicator())
-                      : Wrap(
-                          spacing: 8,
-                          children: categories.map((category) {
-                            final isSelected = _selectedCategory == category;
-                            return ChoiceChip(
-                              label: Text(category),
-                              selected: isSelected,
-                              onSelected: (selected) {
-                                setModalState(() {
-                                  _selectedCategory = category;
-                                });
-                              },
-                              selectedColor: AppColors.primary,
-                              labelStyle: TextStyle(
-                                color: isSelected
-                                    ? Colors.white
-                                    : Colors.black87,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Price Range',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    children: priceRanges.map((range) {
-                      final isSelected = _selectedPriceRange == range;
-                      return ChoiceChip(
-                        label: Text(range),
-                        selected: isSelected,
-                        onSelected: (selected) {
-                          setModalState(() {
-                            _selectedPriceRange = selected ? range : null;
-                          });
-                        },
-                        selectedColor: AppColors.primary,
-                        labelStyle: TextStyle(
-                          color: isSelected ? Colors.white : Colors.black87,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 30),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            side: BorderSide(color: AppColors.primary),
-                          ),
-                          child: const Text('Cancel'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: _applyFilters,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          child: const Text('Apply Filters'),
-                        ),
-                      ),
-                    ],
+                  TextButton(
+                    onPressed: _clearFilters,
+                    child: const Text('Clear All'),
                   ),
                 ],
               ),
-            ),
-          );
-        },
+              const SizedBox(height: 20),
+              const Text(
+                'Price Range',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: priceRanges.map((range) {
+                  final isSelected = _selectedPriceRange == range;
+                  return ChoiceChip(
+                    label: Text(range),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      setModalState(() {
+                        _selectedPriceRange = selected ? range : null;
+                      });
+                    },
+                    selectedColor: AppColors.primary,
+                    labelStyle: TextStyle(
+                      color: isSelected ? Colors.white : Colors.black87,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 30),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        side: BorderSide(color: AppColors.primary),
+                      ),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _applyFilters,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      child: const Text('Apply Filters'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -685,12 +660,9 @@ class _HomeScreenState extends State<HomeScreen>
       return "Results for '${_searchController.text}' (${propertyProvider.searchResults.length})";
     }
 
-    if (_selectedCategory != 'All') {
-      final count = propertyProvider.filteredProperties.length;
-      return "$_selectedCategory ($count)";
-    }
-
-    return "All Properties (${propertyProvider.properties.length})";
+    final tab = propertyProvider.selectedTab;
+    final count = propertyProvider.filteredProperties.length;
+    return "$tab ($count)";
   }
 
   Widget _buildContent(PropertyProvider propertyProvider) {
@@ -698,11 +670,7 @@ class _HomeScreenState extends State<HomeScreen>
       return _buildSearchContent(propertyProvider);
     }
 
-    if (_selectedCategory != 'All' || _selectedPriceRange != null) {
-      return _buildFilteredProperties(propertyProvider);
-    }
-
-    return _buildAllProperties(propertyProvider);
+    return _buildFilteredProperties(propertyProvider);
   }
 
   Widget _buildSearchContent(PropertyProvider propertyProvider) {
@@ -725,23 +693,6 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildFilteredProperties(PropertyProvider propertyProvider) {
-    if (propertyProvider.filteredProperties.isEmpty) {
-      return _buildEmptyState(
-        "No properties found",
-        "Try adjusting your filters",
-      );
-    }
-
-    return Column(
-      children: propertyProvider.filteredProperties.asMap().entries.map((
-        entry,
-      ) {
-        return _buildPropertyCard(entry.value, context, entry.key);
-      }).toList(),
-    );
-  }
-
-  Widget _buildAllProperties(PropertyProvider propertyProvider) {
     if (propertyProvider.isLoading && propertyProvider.properties.isEmpty) {
       return _buildLoadingGrid();
     }
@@ -752,16 +703,16 @@ class _HomeScreenState extends State<HomeScreen>
       );
     }
 
-    if (propertyProvider.properties.isEmpty) {
+    if (propertyProvider.filteredProperties.isEmpty) {
       return _buildEmptyState(
-        "No properties available",
-        "Check back later for new listings",
+        "No ${propertyProvider.selectedTab.toLowerCase()} properties found",
+        "Try adjusting your filters or selecting a different tab",
       );
     }
 
     return Column(
       children: [
-        ...propertyProvider.properties.asMap().entries.map((entry) {
+        ...propertyProvider.filteredProperties.asMap().entries.map((entry) {
           return _buildPropertyCard(entry.value, context, entry.key);
         }).toList(),
         if (propertyProvider.isLoadingMore)
@@ -875,8 +826,8 @@ class _HomeScreenState extends State<HomeScreen>
 
     String imageUrl = property.images.isNotEmpty ? property.images.first : '';
 
-    // Use the type field which contains the category name from API
-    String categoryDisplay = property.type;
+    // Use the backend category name directly
+    String categoryDisplay = property.categoryName;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
@@ -1009,6 +960,7 @@ class _HomeScreenState extends State<HomeScreen>
                                                 );
                                             final isFavorite = favoritesProvider
                                                 .isFavorite(propertyForFav);
+
                                             return GestureDetector(
                                               onTap: () => _toggleFavorite(
                                                 property,

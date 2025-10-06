@@ -11,7 +11,7 @@ import '../features/CustomerServics/customer_screen.dart';
 import '../features/Favorite/screen/favorte_screen.dart';
 // 👇 Add these imports
 import '../features/NotificationServic/notification_service.dart';
-import '../features/home/home_screen.dart';
+import '../features/home/screen/home_screen.dart';
 import '../features/profile/screen/profile_screen.dart';
 
 class BottomNavScreen extends StatefulWidget {

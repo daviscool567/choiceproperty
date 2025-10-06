@@ -16,10 +16,11 @@ dependencies:
   carousel_slider: ^5.1.1
   web_socket_channel: ^3.0.3
   webview_flutter: ^4.13.0
-  firebase_core: ^2.24.0
+  #firebase_core: ^2.24.0
   firebase_messaging: ^14.7.0
   timezone: ^0.9.1  # Keep this
   flutter_local_notifications: ^17.2.1
+
 
 
 dev_dependencies:

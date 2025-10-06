@@ -2,7 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../servics/app_perferences.dart'; // Import your AppPreferences
 
 class SignupViewModel extends ChangeNotifier {
   bool _isLoading = false;
@@ -128,14 +129,15 @@ class SignupViewModel extends ChangeNotifier {
       if (response.statusCode == 200 || response.statusCode == 201) {
         if (responseData['success'] == true) {
           _user = responseData['data']?['user'];
-          _token = responseData['data']?['token']; // Get token if available
+          _token = responseData['data']?['token'];
 
-          if (_user != null) {
-            await _saveUserData(_user!);
-          }
-
-          if (_token != null) {
-            await _saveToken(_token!);
+          if (_user != null && _token != null) {
+            // ✅ Use AppPreferences to save login state
+            await AppPreferences.saveLoginState(
+              token: _token!,
+              userData: _user!,
+            );
+            print('✅ Signup successful - User data saved to preferences');
           }
 
           _setLoading(false);
@@ -157,30 +159,44 @@ class SignupViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> _saveUserData(Map<String, dynamic> user) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('user_data', json.encode(user));
-  }
-
-  Future<void> _saveToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('auth_token', token);
-  }
-
-  // Load saved auth data (similar to LoginViewModel)
+  // ✅ Load saved auth data using AppPreferences
   Future<void> loadSavedAuth() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      _token = prefs.getString('auth_token');
+      // Check if user is logged in using AppPreferences
+      final isLoggedIn = await AppPreferences.isLoggedIn();
 
-      final userData = prefs.getString('user_data');
-      if (userData != null) {
-        _user = json.decode(userData);
+      if (isLoggedIn) {
+        _token = await AppPreferences.getAuthToken();
+        _user = await AppPreferences.getUserData();
+
+        print(
+          '✅ Loaded saved auth from preferences - Token: ${_token?.substring(0, 20)}...',
+        );
+      } else {
+        print('ℹ️ No saved auth found in preferences');
       }
 
       notifyListeners();
     } catch (e) {
-      print('❌ Error loading auth from signup: $e');
+      print('❌ Error loading auth from preferences: $e');
     }
+  }
+
+  // ✅ Logout using AppPreferences
+  Future<void> logout() async {
+    _user = null;
+    _token = null;
+    _errorMessage = null;
+
+    // Clear from AppPreferences
+    await AppPreferences.clearLoginState();
+
+    notifyListeners();
+    print('✅ User logged out and preferences cleared');
+  }
+
+  // ✅ Check authentication status using AppPreferences
+  Future<bool> checkAuthStatus() async {
+    return await AppPreferences.isLoggedIn();
   }
 }

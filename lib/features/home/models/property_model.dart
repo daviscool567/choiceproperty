@@ -29,6 +29,7 @@ class PropertyModel {
   final int? reviewCount;
   final String? apartmentCategoryId;
   final String? publicIds;
+  final String categoryName; // NEW: Backend category name
 
   PropertyModel({
     required this.id,
@@ -61,6 +62,7 @@ class PropertyModel {
     this.reviewCount,
     this.apartmentCategoryId,
     this.publicIds,
+    required this.categoryName, // NEW: Required field
   });
 
   factory PropertyModel.fromJson(Map<String, dynamic> json) {
@@ -106,11 +108,16 @@ class PropertyModel {
       }
     }
 
-    // Get type from apartmentCategory
+    // Get category name from apartmentCategory - THIS IS THE KEY PART
+    String categoryName = 'All';
     String propertyType = 'Apartment';
-    if (json['apartmentCategory'] != null) {
-      propertyType = json['apartmentCategory']['name'] ?? 'Apartment';
+    if (json['apartmentCategory'] != null &&
+        json['apartmentCategory']['name'] != null) {
+      categoryName = json['apartmentCategory']['name'];
+      propertyType = categoryName;
     }
+
+    print('📂 Category: $categoryName');
 
     // Parse price
     double propertyPrice = 0.0;
@@ -174,6 +181,7 @@ class PropertyModel {
       reviewCount: json['reviewCount'] ?? json['_count']?['favoriteUsers'],
       apartmentCategoryId: json['apartmentCategoryId'],
       publicIds: json['publicIds'],
+      categoryName: categoryName, // NEW: Store backend category name
     );
   }
 
@@ -207,6 +215,7 @@ class PropertyModel {
       'condition': propertyCondition,
       'rating': rating,
       'review_count': reviewCount,
+      'categoryName': categoryName,
     };
   }
 

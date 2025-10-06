@@ -1,6 +1,8 @@
+import 'package:choiceproperty/shares/boottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../Themes/app_color.dart';
 import 'model/customer_servic_model.dart';
 import 'servic/hybrid_chat_servic.dart';
@@ -121,7 +123,10 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen>
       backgroundColor: Colors.white,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back, color: Colors.black87),
-        onPressed: () => Navigator.pop(context),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const BottomNavScreen()),
+        ),
       ),
       title: Row(
         children: [
@@ -161,7 +166,9 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen>
                           width: 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: service.isTyping ? AppColors.primary : Colors.grey.shade400,
+                            color: service.isTyping
+                                ? AppColors.primary
+                                : Colors.grey.shade400,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -169,9 +176,13 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen>
                         Text(
                           service.isTyping ? 'Typing...' : 'Online',
                           style: TextStyle(
-                            color: service.isTyping ? AppColors.primary : Colors.grey.shade600,
+                            color: service.isTyping
+                                ? AppColors.primary
+                                : Colors.grey.shade600,
                             fontSize: 12,
-                            fontStyle: service.isTyping ? FontStyle.italic : FontStyle.normal,
+                            fontStyle: service.isTyping
+                                ? FontStyle.italic
+                                : FontStyle.normal,
                           ),
                         ),
                       ],
@@ -284,22 +295,31 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen>
           maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
         child: Column(
-          crossAxisAlignment: message.isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: message.isUser
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 gradient: message.isUser
                     ? LinearGradient(
-                  colors: [AppColors.primary, AppColors.primary.withOpacity(0.8)],
-                )
+                        colors: [
+                          AppColors.primary,
+                          AppColors.primary.withOpacity(0.8),
+                        ],
+                      )
                     : null,
                 color: message.isUser ? null : Colors.white,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(20),
                   topRight: const Radius.circular(20),
-                  bottomLeft: message.isUser ? const Radius.circular(20) : const Radius.circular(4),
-                  bottomRight: message.isUser ? const Radius.circular(4) : const Radius.circular(20),
+                  bottomLeft: message.isUser
+                      ? const Radius.circular(20)
+                      : const Radius.circular(4),
+                  bottomRight: message.isUser
+                      ? const Radius.circular(4)
+                      : const Radius.circular(20),
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -357,7 +377,10 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen>
                 },
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: (action['color'] as Color).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(20),
@@ -421,7 +444,10 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen>
                     hintText: 'Type your message...',
                     hintStyle: TextStyle(color: Colors.grey.shade500),
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                   ),
                   maxLines: null,
                   textInputAction: TextInputAction.send,
@@ -433,7 +459,10 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen>
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [AppColors.primary, AppColors.primary.withOpacity(0.8)],
+                  colors: [
+                    AppColors.primary,
+                    AppColors.primary.withOpacity(0.8),
+                  ],
                 ),
                 shape: BoxShape.circle,
                 boxShadow: [
@@ -445,7 +474,11 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen>
                 ],
               ),
               child: IconButton(
-                icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                icon: const Icon(
+                  Icons.send_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
                 onPressed: _sendMessage,
               ),
             ),

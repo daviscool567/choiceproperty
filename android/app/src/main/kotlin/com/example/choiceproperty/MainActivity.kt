@@ -1,4 +1,4 @@
-package com.example.choiceproperty
+package com.choiceproperty.diim
 
 import io.flutter.embedding.android.FlutterActivity
 

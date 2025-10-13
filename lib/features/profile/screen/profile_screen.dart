@@ -3,6 +3,7 @@ import 'package:choiceproperty/features/Auth/ViewModel/login_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../Auth/view/loginview.dart';
 
@@ -35,8 +36,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     Future.delayed(const Duration(milliseconds: 200), () {
       _contentController.forward();
     });
-
-    // No longer need to load user stats since we removed the stats section
   }
 
   @override
@@ -57,11 +56,11 @@ class _ProfileScreenState extends State<ProfileScreen>
           final userInitials = _getUserInitials(userName);
 
           return CustomScrollView(
+            physics: const BouncingScrollPhysics(),
             slivers: [
-              // Custom App Bar with User Info
+              // Header
               SliverAppBar(
                 expandedHeight: 220,
-                floating: false,
                 pinned: true,
                 elevation: 0,
                 backgroundColor: AppColors.primary,
@@ -82,7 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const SizedBox(height: 20),
-                          // User Initial Circle
+                          // Avatar
                           Container(
                                 width: 90,
                                 height: 90,
@@ -145,28 +144,35 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
 
-              // Profile Content
+              // Content
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Account Section (moved up since stats are removed)
                       _buildSectionTitle('Account'),
                       const SizedBox(height: 12),
                       _buildAccountSection(userName, userEmail),
                       const SizedBox(height: 24),
 
-                      // Notifications Section
                       _buildSectionTitle('Notifications'),
                       const SizedBox(height: 12),
                       _buildNotificationsSection(),
                       const SizedBox(height: 24),
 
-                      // Logout Button
+                      // 🔴 Danger Zone Section
+                      const Divider(height: 32, thickness: 1),
+
+                      const SizedBox(height: 12),
                       _buildLogoutButton(loginViewModel),
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 16),
+                      _buildDeleteAccountButton(),
+
+                      // Extra bottom padding so button is visible
+                      SizedBox(
+                        height: MediaQuery.of(context).padding.bottom + 100,
+                      ),
                     ],
                   ),
                 ),
@@ -214,61 +220,52 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
             ],
           ),
-          child: Column(
-            children: [
-              // Personal Information - Non-tappable, just display
-              Container(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        Icons.person_outline,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Personal Information',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 16,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            userName,
-                            style: TextStyle(
-                              color: Colors.grey[700],
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          Text(
-                            userEmail,
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Removed arrow icon to indicate it's not tappable
-                  ],
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    Icons.person_outline,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Personal Information',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        userName,
+                        style: TextStyle(
+                          color: Colors.grey[700],
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        userEmail,
+                        style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         )
         .animate(controller: _contentController)
@@ -298,9 +295,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               setState(() {
                 _notificationsEnabled = value;
               });
-              // TODO: Implement notification settings
             },
-            0,
           ),
         )
         .animate(controller: _contentController)
@@ -314,9 +309,8 @@ class _ProfileScreenState extends State<ProfileScreen>
     IconData icon,
     bool value,
     Function(bool) onChanged,
-    int index,
   ) {
-    return Container(
+    return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
@@ -372,9 +366,9 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
               elevation: 0,
             ),
-            child: Row(
+            child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: const [
+              children: [
                 Icon(Icons.logout, size: 20),
                 SizedBox(width: 8),
                 Text(
@@ -390,6 +384,58 @@ class _ProfileScreenState extends State<ProfileScreen>
         .slideY(begin: 0.3);
   }
 
+  Widget _buildDeleteAccountButton() {
+    return SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: _openDeleteAccountPage,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.red,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: Colors.red.withOpacity(0.3)),
+              ),
+              elevation: 0,
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.delete_forever, color: Colors.red, size: 22),
+                SizedBox(width: 8),
+                Text(
+                  'Delete Account',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.red,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        )
+        .animate(controller: _contentController)
+        .fadeIn(duration: 600.ms, delay: 1000.ms)
+        .slideY(begin: 0.3);
+  }
+
+  void _openDeleteAccountPage() async {
+    const url = 'https://choice.diimdevs.com/account-deletion.html';
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open account deletion page'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   void _showLogoutDialog(LoginViewModel loginViewModel) {
     showDialog(
       context: context,
@@ -398,14 +444,16 @@ class _ProfileScreenState extends State<ProfileScreen>
         content: const Text('Are you sure you want to logout?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => Loginview()),
+            ),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
               Navigator.pop(context);
               await loginViewModel.logout();
-
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -413,10 +461,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                     backgroundColor: Colors.green,
                   ),
                 );
-
-                // Navigate to login screen and clear all routes
                 Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (context) => Loginview()),
+                  MaterialPageRoute(builder: (context) => const Loginview()),
                   (route) => false,
                 );
               }

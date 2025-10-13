@@ -1,5 +1,6 @@
 import 'package:choiceproperty/Themes/app_color.dart';
 import 'package:choiceproperty/features/home/property/property_details_screen.dart';
+import 'package:choiceproperty/shares/boottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
@@ -184,7 +185,12 @@ class _FavoritesScreenState extends State<FavoritesScreen>
             ),
             const SizedBox(height: 32),
             ElevatedButton.icon(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const BottomNavScreen(),
+                ),
+              ),
               icon: const Icon(Icons.explore),
               label: const Text('Explore Properties'),
               style: ElevatedButton.styleFrom(

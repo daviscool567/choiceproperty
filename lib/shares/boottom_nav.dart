@@ -9,8 +9,6 @@ import '../features/Auth/ViewModel/login_view_model.dart';
 import '../features/Auth/service/auth_service.dart';
 import '../features/CustomerServics/customer_screen.dart';
 import '../features/Favorite/screen/favorte_screen.dart';
-// 👇 Add these imports
-import '../features/NotificationServic/notification_service.dart';
 import '../features/home/screen/home_screen.dart';
 import '../features/profile/screen/profile_screen.dart';
 
@@ -28,9 +26,6 @@ class _BottomNavScreenState extends State<BottomNavScreen>
   late AnimationController _rippleController;
   late Animation<double> _scaleAnimation;
   late Animation<double> _rippleAnimation;
-
-  // 👇 Add notification subscription
-  StreamSubscription<String>? _notificationSubscription;
 
   final List<Widget> _pages = const [
     HomeScreen(),
@@ -66,9 +61,6 @@ class _BottomNavScreenState extends State<BottomNavScreen>
       CurvedAnimation(parent: _rippleController, curve: Curves.easeOut),
     );
 
-    // 👇 Initialize notification listener
-    _setupNotificationListener();
-
     // Load auth state when the app starts
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final loginViewModel = Provider.of<LoginViewModel>(
@@ -82,94 +74,10 @@ class _BottomNavScreenState extends State<BottomNavScreen>
     });
   }
 
-  // 👇 Add notification listener setup
-  void _setupNotificationListener() {
-    _notificationSubscription = NotificationService.notificationStream.listen((
-      route,
-    ) {
-      print('🎯 Notification tapped, navigating to: $route');
-      _handleNotificationNavigation(route);
-    });
-  }
-
-  // 👇 Add notification navigation handler
-  void _handleNotificationNavigation(String route) {
-    if (route.startsWith('/property/')) {
-      _navigateToPropertyDetail(route);
-    } else if (route == '/home') {
-      _navigateToTab(0); // Home tab
-      // Optional: Refresh home data
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // You can add home data refresh here if needed
-      });
-    } else if (route == '/favorites') {
-      // Check if user is authenticated before navigating to favorites
-      if (SessionManager.isAuthenticated) {
-        _navigateToTab(2); // Favorites tab
-      } else {
-        // If not authenticated, show login first
-        _showLoginForFavorites();
-      }
-    } else if (route == '/profile') {
-      // Check if user is authenticated before navigating to profile
-      if (SessionManager.isAuthenticated) {
-        _navigateToTab(3); // Profile tab
-      } else {
-        // If not authenticated, show login first
-        _showLoginForProfile();
-      }
-    } else {
-      // Default to home for unknown routes
-      _navigateToTab(0);
-    }
-  }
-
-  // 👇 Add property detail navigation
-  void _navigateToPropertyDetail(String route) {
-    String propertyId = route.replaceAll('/property/', '');
-
-    // Navigate to property detail screen
-    // You'll need to implement this based on your app structure
-    print('🚀 Navigating to property: $propertyId');
-
-    // Example navigation (adjust based on your app):
-    // Navigator.push(
-    //   context,
-    //   MaterialPageRoute(
-    //     builder: (_) => PropertyDetailScreen(propertyId: propertyId),
-    //   ),
-    // );
-  }
-
-  // 👇 Add login handlers for protected tabs
-  Future<void> _showLoginForFavorites() async {
-    final loginSuccess = await SessionManager.navigateToLogin(
-      context,
-      message: 'Login to view your favorite properties',
-    );
-
-    if (loginSuccess && mounted) {
-      _navigateToTab(2); // Navigate to favorites after successful login
-    }
-  }
-
-  Future<void> _showLoginForProfile() async {
-    final loginSuccess = await SessionManager.navigateToLogin(
-      context,
-      message: 'Login to access your profile',
-    );
-
-    if (loginSuccess && mounted) {
-      _navigateToTab(3); // Navigate to profile after successful login
-    }
-  }
-
   @override
   void dispose() {
     _animationController.dispose();
     _rippleController.dispose();
-    // 👇 Dispose notification subscription
-    _notificationSubscription?.cancel();
     super.dispose();
   }
 
@@ -356,7 +264,6 @@ class _BottomNavScreenState extends State<BottomNavScreen>
                           Stack(
                             alignment: Alignment.center,
                             children: [
-                              // Main icon
                               Icon(
                                 isSelected ? navItem.activeIcon : navItem.icon,
                                 size: isSelected ? 26 : 22,
@@ -364,8 +271,6 @@ class _BottomNavScreenState extends State<BottomNavScreen>
                                     ? AppColors.primary
                                     : Colors.grey.shade600,
                               ),
-
-                              // Show lock icon only if locked
                               if (isLocked)
                                 Positioned(
                                   top: -2,
@@ -412,7 +317,6 @@ class _BottomNavScreenState extends State<BottomNavScreen>
                   },
                 ),
               ),
-
               Positioned.fill(
                 child: Material(
                   color: Colors.transparent,

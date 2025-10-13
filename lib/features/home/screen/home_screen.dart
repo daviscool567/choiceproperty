@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import '../../Auth/service/auth_service.dart';
 import '../../Favorite/provider/favorte_prover.dart';
 import '../models/property_model.dart';
+import 'filter_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -33,20 +34,10 @@ class _HomeScreenState extends State<HomeScreen>
   Timer? _debounceTimer;
   bool _isSearching = false;
 
-  String? _selectedPriceRange;
-  String? _selectedLocation;
-
   final List<String> heroImages = [
     "assets/images/background image.jpg",
     "assets/images/background2.jpg",
     "assets/images/background3.jpg",
-  ];
-
-  final List<String> priceRanges = [
-    'Under ₦500K',
-    '₦500K - ₦1M',
-    '₦1M - ₦5M',
-    'Above ₦5M',
   ];
 
   @override
@@ -198,30 +189,11 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  void _applyFilters() {
-    final propertyProvider = Provider.of<PropertyProvider>(
+  void _navigateToFilterScreen() {
+    Navigator.push(
       context,
-      listen: false,
+      MaterialPageRoute(builder: (context) => const FilterScreen()),
     );
-    propertyProvider.applyFilters(
-      priceRange: _selectedPriceRange,
-      location: _selectedLocation,
-    );
-    Navigator.pop(context);
-    setState(() {});
-  }
-
-  void _clearFilters() {
-    setState(() {
-      _selectedPriceRange = null;
-      _selectedLocation = null;
-    });
-    final propertyProvider = Provider.of<PropertyProvider>(
-      context,
-      listen: false,
-    );
-    propertyProvider.clearFilters();
-    Navigator.pop(context);
   }
 
   @override
@@ -540,7 +512,7 @@ class _HomeScreenState extends State<HomeScreen>
                             ),
                           const SizedBox(width: 8),
                           GestureDetector(
-                            onTap: _showFilterDialog,
+                            onTap: _navigateToFilterScreen,
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
@@ -562,92 +534,6 @@ class _HomeScreenState extends State<HomeScreen>
                     .slideY(begin: 0.5),
           ),
         ],
-      ),
-    );
-  }
-
-  void _showFilterDialog() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Filter Properties',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  TextButton(
-                    onPressed: _clearFilters,
-                    child: const Text('Clear All'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Price Range',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                children: priceRanges.map((range) {
-                  final isSelected = _selectedPriceRange == range;
-                  return ChoiceChip(
-                    label: Text(range),
-                    selected: isSelected,
-                    onSelected: (selected) {
-                      setModalState(() {
-                        _selectedPriceRange = selected ? range : null;
-                      });
-                    },
-                    selectedColor: AppColors.primary,
-                    labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : Colors.black87,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 30),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        side: BorderSide(color: AppColors.primary),
-                      ),
-                      child: const Text('Cancel'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _applyFilters,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      child: const Text('Apply Filters'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

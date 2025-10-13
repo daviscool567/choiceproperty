@@ -2,7 +2,8 @@ name: choiceproperty
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.11+11
+
 
 environment:
   sdk: ^3.8.1
@@ -16,10 +17,11 @@ dependencies:
   carousel_slider: ^5.1.1
   web_socket_channel: ^3.0.3
   webview_flutter: ^4.13.0
-  firebase_core: ^2.24.0
-  firebase_messaging: ^14.7.0
-  timezone: ^0.9.1  # Keep this
-  flutter_local_notifications: ^17.2.1
+
+  timezone: ^0.10.1  # Keep this
+  flutter_local_notifications: ^19.4.2
+  url_launcher: ^6.3.2
+
 
 
 

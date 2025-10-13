@@ -3,16 +3,14 @@ import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
-    id("com.google.gms.google-services")
     id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
-    namespace = "com.example.choiceproperty"
+    namespace = "com.choiceproperty.diim"
     compileSdk = flutter.compileSdkVersion.toInt()
 
-    // ✅ Force Firebase-compatible NDK version
     ndkVersion = "27.0.12077973"
 
     compileOptions {
@@ -30,22 +28,23 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.choiceproperty"
-        minSdk = flutter.minSdkVersion.toInt()
+        applicationId = "com.choiceproperty.diim"
+        minSdk = 23
         targetSdk = flutter.targetSdkVersion.toInt()
         versionCode = flutter.versionCode.toInt()
         versionName = flutter.versionName
         multiDexEnabled = true
     }
 
-    // ✅ Load keystore info only once
+    // ✅ Load keystore properties safely
     val keystorePropertiesFile = rootProject.file("key.properties")
     val keystoreProperties = Properties()
     if (keystorePropertiesFile.exists()) {
         keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    } else {
+        println("⚠️  WARNING: key.properties file not found at ${keystorePropertiesFile.absolutePath}")
     }
 
-    // ✅ Signing configs
     signingConfigs {
         getByName("debug") {
             storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
@@ -53,23 +52,33 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+
         create("release") {
             if (keystorePropertiesFile.exists()) {
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
+                val storeFilePath = keystoreProperties.getProperty("storeFile")
+                val storeFileResolved = file(storeFilePath)
+
+                if (storeFileResolved.exists()) {
+                    storeFile = storeFileResolved
+                    storePassword = keystoreProperties.getProperty("storePassword")
+                    keyAlias = keystoreProperties.getProperty("keyAlias") ?: "key"
+                    keyPassword = keystoreProperties.getProperty("keyPassword")
+                } else {
+                    println("⚠️  WARNING: storeFile path not found: $storeFilePath")
+                }
+            } else {
+                println("⚠️  WARNING: key.properties file missing, release build may fail.")
             }
         }
     }
 
-    // ✅ Build types
     buildTypes {
         getByName("debug") {
             isMinifyEnabled = false
             isShrinkResources = false
             signingConfig = signingConfigs.getByName("debug")
         }
+
         getByName("release") {
             isMinifyEnabled = false
             isShrinkResources = false
@@ -83,11 +92,9 @@ flutter {
 }
 
 dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    // ✅ Required by flutter_local_notifications
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+
     implementation("androidx.multidex:multidex:2.0.1")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.22")
-
-    // Firebase
-    implementation("com.google.firebase:firebase-messaging:23.4.0")
-    implementation("com.google.firebase:firebase-analytics:21.5.0")
 }
